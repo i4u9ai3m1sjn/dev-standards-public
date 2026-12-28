@@ -1,0 +1,33 @@
+# dev-standards: 版を上げる（dev-standards の .claude/rules/versioning.md §3・§4）。
+# main に変更が入るとリリース PR（版のファイルを書き換える PR）を開く・更新する。CHANGELOG は書かない（skip-changelog。人が書く）。
+# リリース PR をマージすると、タグ vX.Y.Z と GitHub Release を作る。
+# 準備：Settings > Actions > General の「Allow GitHub Actions to create and approve pull requests」を有効にする。
+# GITHUB_TOKEN で作ったタグの push では他のワークフローが動かない（release-please-action の README）。
+# タグで動かしたいジョブ（公開・デプロイなど）は、下の release-please ジョブの後に
+# `needs: release-please` と `if: needs.release-please.outputs.release_created == 'true'` を付けて足す。
+name: release-please
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write # リリース PR にラベルを付ける
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@v4.4.1
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
